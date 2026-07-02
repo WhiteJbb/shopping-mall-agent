@@ -7,7 +7,17 @@ export async function ProductDetailPage({ outlet, productId, navigate, refreshCa
 
   try {
     const product = await getProduct(productId);
-    const tags = product.tags.map((tag) => `<span>${tag}</span>`).join("");
+    const ratingTag = product.tags.find((tag) => tag.includes("평점"));
+    const ratingVal = ratingTag ? ratingTag.match(/[0-9.]+/)?.[0] : null;
+    const ratingGauge = ratingVal ? getRatingGauge(ratingVal) : "";
+
+    const tags = product.tags.map((tag) => {
+      if (tag.includes("평점") && ratingVal) {
+        return `<span class="detail-rating-chip"><span class="chip-gauge">${ratingGauge}</span> ${tag}</span>`;
+      }
+      return `<span>${tag}</span>`;
+    }).join("");
+
     const disabled = product.stock <= 0 ? "disabled" : "";
     outlet.innerHTML = `
       <section class="detail-layout">
@@ -18,11 +28,11 @@ export async function ProductDetailPage({ outlet, productId, navigate, refreshCa
           <a class="back-link" href="/" data-link>← 목록</a>
           <span class="category-pill">${categoryLabel(product.category)}</span>
           <h1>${product.name}</h1>
-          <p>${product.description}</p>
           <div class="tag-row">${tags}</div>
-          <dl class="info-list">
-            <div><dt>가격</dt><dd>${formatMoney(product.price)}</dd></div>
-            <div><dt>재고</dt><dd>${product.stock}</dd></div>
+          <dl class="info-list spec-datasheet-grid">
+            <div><dt>장비 분류</dt><dd>${categoryLabel(product.category)}</dd></div>
+            <div><dt>공급 단가</dt><dd>${formatMoney(product.price)}</dd></div>
+            <div><dt>가용 재고</dt><dd>${product.stock <= 0 ? "품절 (OUT OF STOCK)" : `${product.stock} EA`}</dd></div>
           </dl>
           <form id="detail-cart-form" class="detail-cart-form">
             <input name="quantity" type="number" min="1" max="${product.stock}" value="1" ${disabled} />
@@ -47,4 +57,15 @@ export async function ProductDetailPage({ outlet, productId, navigate, refreshCa
   } catch (error) {
     outlet.innerHTML = `<div class="page-status error">${error.message}</div>`;
   }
+}
+
+function getRatingGauge(ratingStr) {
+  const rating = parseFloat(ratingStr) || 0;
+  const rounded = Math.round(rating);
+  let html = "";
+  for (let i = 1; i <= 5; i++) {
+    const active = i <= rounded ? "active" : "";
+    html += `<span class="gauge-dot ${active}"></span>`;
+  }
+  return `<span class="gauge-dots-container">${html}</span>`;
 }

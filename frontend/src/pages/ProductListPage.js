@@ -37,51 +37,64 @@ export async function ProductListPage({ outlet, navigate, refreshCartCount, show
       <section class="category-row" aria-label="상품 카테고리">
         <a class="${filters.category === "" ? "selected" : ""}" href="/" data-link>전체</a>
         ${CATEGORIES.map(
-          (category) =>
-            `<a class="${filters.category === category ? "selected" : ""}" href="/?category=${category}" data-link>${categoryLabel(category)}</a>`
-        ).join("")}
+      (category) =>
+        `<a class="${filters.category === category ? "selected" : ""}" href="/?category=${category}" data-link>${categoryLabel(category)}</a>`
+    ).join("")}
       </section>
-      <section class="toolbar-band">
-        <form class="product-toolbar" id="product-filter-form">
-          <input name="category" type="hidden" value="${escapeHtml(filters.category)}" />
-          <input name="sort" type="hidden" value="${escapeHtml(filters.sort)}" />
-          <label class="search-field">
-            <svg class="search-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </svg>
-            <input name="q" type="search" value="${escapeHtml(filters.q)}" placeholder="상품명, 스토어, 태그 검색" aria-label="상품 검색" />
-          </label>
-          ${FilterDropdown({
-            name: "category",
-            label: "카테고리",
-            options: CATEGORY_OPTIONS,
-            value: filters.category,
-          })}
-          ${FilterDropdown({
-            name: "sort",
-            label: "정렬",
-            options: SORT_OPTIONS,
-            value: filters.sort,
-          })}
-          <div class="price-filter" aria-label="가격 범위">
-            <label class="price-field">
-              <span>최소</span>
-              <input name="minPrice" type="number" min="0" value="${escapeHtml(filters.minPrice)}" placeholder="0" aria-label="최소 가격" />
-            </label>
-            <span class="price-divider"></span>
-            <label class="price-field">
-              <span>최대</span>
-              <input name="maxPrice" type="number" min="0" value="${escapeHtml(filters.maxPrice)}" placeholder="999999" aria-label="최대 가격" />
-            </label>
+      <section class="search-hero-section">
+        <form class="mall-search-bar-wrap" id="mall-search-form">
+          <div class="mall-search-bar">
+            <input name="q" type="search" value="${escapeHtml(filters.q)}" placeholder="데스크 주변기기 검색 (예: 키보드, 마우스)" aria-label="상품 검색" />
+            <span class="search-shortcut">/</span>
+            <button type="submit" class="mall-search-btn" aria-label="검색">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </button>
           </div>
-          <button class="button search-submit" type="submit">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </svg>
-            <span>검색</span>
-          </button>
+        </form>
+        <div class="trending-keywords">
+          <span class="keyword-label">추천 키워드</span>
+          <a href="/?q=키보드" data-link class="keyword-tag">#기계식키보드</a>
+          <a href="/?q=마우스" data-link class="keyword-tag">#무소음마우스</a>
+          <a href="/?q=저소음" data-link class="keyword-tag">#저소음적축</a>
+          <a href="/?q=패드" data-link class="keyword-tag">#데스크패드</a>
+          <a href="/?q=Keychron" data-link class="keyword-tag">#키크론</a>
+          <a href="/?q=NuPhy" data-link class="keyword-tag">#누피</a>
+        </div>
+      </section>
+
+      <section class="filter-action-band">
+        <form class="product-filter-bar" id="product-filter-form">
+          <input name="sort" type="hidden" value="${escapeHtml(filters.sort)}" />
+          <div class="filter-inputs-group">
+            ${FilterDropdown({
+              name: "category",
+              label: "카테고리",
+              options: CATEGORY_OPTIONS,
+              value: filters.category,
+            })}
+            <div class="price-filter" aria-label="가격 범위">
+              <div class="price-field-wrap">
+                <input name="minPrice" type="number" min="0" value="${escapeHtml(filters.minPrice)}" placeholder="최소 가격" aria-label="최소 가격" />
+                <span class="currency-label">원</span>
+              </div>
+              <span class="price-range-tilde">~</span>
+              <div class="price-field-wrap">
+                <input name="maxPrice" type="number" min="0" value="${escapeHtml(filters.maxPrice)}" placeholder="최대 가격" aria-label="최대 가격" />
+                <span class="currency-label">원</span>
+              </div>
+            </div>
+            
+            <div class="sort-tabs-group">
+              ${SORT_OPTIONS.map((option) => `
+                <button type="button" class="sort-tab-btn ${filters.sort === option.value ? "active" : ""}" data-sort-value="${option.value}">
+                  ${option.label}
+                </button>
+              `).join("<span class='sort-tab-divider'>•</span>")}
+            </div>
+          </div>
         </form>
       </section>
       <section class="ranking-section">
@@ -90,16 +103,29 @@ export async function ProductListPage({ outlet, navigate, refreshCartCount, show
           <span class="result-count">총 ${products.length}개</span>
         </div>
         <div class="product-grid">
-          ${
-            products.length
-              ? products.map(ProductCard).join("")
-              : `<div class="empty-state inline"><div class="empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></div><h2>조건에 맞는 상품이 없습니다.</h2><p>검색어나 필터를 바꿔보세요.</p></div>`
-          }
+          ${products.length
+        ? products.map(ProductCard).join("")
+        : `<div class="empty-state inline"><div class="empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></div><h2>조건에 맞는 상품이 없습니다.</h2><p>검색어나 필터를 바꿔보세요.</p></div>`
+      }
         </div>
       </section>
     `;
 
+    const searchForm = outlet.querySelector("#mall-search-form");
     const filterForm = outlet.querySelector("#product-filter-form");
+
+    searchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const next = new URLSearchParams(window.location.search);
+      const query = String(formData.get("q") ?? "").trim();
+      if (query) {
+        next.set("q", query);
+      } else {
+        next.delete("q");
+      }
+      navigate(`/${next.toString() ? `?${next.toString()}` : ""}`);
+    });
 
     filterForm.querySelectorAll("[data-dropdown]").forEach((dropdown) => {
       dropdown.addEventListener("toggle", () => {
@@ -115,7 +141,13 @@ export async function ProductListPage({ outlet, navigate, refreshCartCount, show
     filterForm.querySelectorAll("[data-dropdown-option]").forEach((button) => {
       button.addEventListener("click", () => {
         const dropdown = button.closest("[data-dropdown]");
-        const input = filterForm.querySelector(`input[name="${button.dataset.dropdownName}"]`);
+        let input = filterForm.querySelector(`input[name="${button.dataset.dropdownName}"]`);
+        if (!input) {
+          input = document.createElement("input");
+          input.type = "hidden";
+          input.name = button.dataset.dropdownName;
+          filterForm.appendChild(input);
+        }
         input.value = button.dataset.dropdownValue;
         dropdown.querySelector("[data-dropdown-label]").textContent = button.dataset.dropdownLabel;
         dropdown.querySelectorAll("[data-dropdown-option]").forEach((option) => {
@@ -124,17 +156,44 @@ export async function ProductListPage({ outlet, navigate, refreshCartCount, show
           option.setAttribute("aria-selected", String(selected));
         });
         dropdown.removeAttribute("open");
+
+        // Auto-submit form when category is chosen
+        filterForm.dispatchEvent(new Event("submit"));
+      });
+    });
+
+    // Handle One-Click Sorting tab button triggers
+    const sortInput = filterForm.querySelector("input[name='sort']");
+    filterForm.querySelectorAll("[data-sort-value]").forEach((button) => {
+      button.addEventListener("click", () => {
+        sortInput.value = button.dataset.sortValue;
+        filterForm.dispatchEvent(new Event("submit"));
+      });
+    });
+
+    // Handle Price Input Auto-Apply (Trigger on enter key or blur event)
+    filterForm.querySelectorAll("input[name='minPrice'], input[name='maxPrice']").forEach((input) => {
+      input.addEventListener("blur", () => {
+        filterForm.dispatchEvent(new Event("submit"));
+      });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          filterForm.dispatchEvent(new Event("submit"));
+        }
       });
     });
 
     filterForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
-      const next = new URLSearchParams();
-      ["q", "category", "sort", "minPrice", "maxPrice"].forEach((key) => {
+      const next = new URLSearchParams(window.location.search);
+      ["category", "sort", "minPrice", "maxPrice"].forEach((key) => {
         const value = String(formData.get(key) ?? "").trim();
         if (value && !(key === "sort" && value === "latest")) {
           next.set(key, value);
+        } else {
+          next.delete(key);
         }
       });
       navigate(`/${next.toString() ? `?${next.toString()}` : ""}`);
@@ -159,6 +218,25 @@ export async function ProductListPage({ outlet, navigate, refreshCartCount, show
         button.classList.toggle("selected", selected);
       });
     });
+
+    const handleGlobalKeydown = (event) => {
+      if (!document.body.contains(searchForm)) {
+        window.removeEventListener("keydown", handleGlobalKeydown);
+        return;
+      }
+      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+      if (activeTag === "input" || activeTag === "textarea" || activeTag === "select") {
+        return;
+      }
+      if (event.key === "/") {
+        event.preventDefault();
+        const searchInput = searchForm.querySelector("input[name='q']");
+        if (searchInput) {
+          searchInput.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeydown);
   } catch (error) {
     outlet.innerHTML = `<div class="page-status error">${error.message}</div>`;
   }
@@ -169,13 +247,12 @@ function FilterDropdown({ name, label, options, value }) {
   return `
     <details class="filter-dropdown" data-dropdown>
       <summary class="filter-dropdown-trigger">
-        <span class="filter-dropdown-kicker">${label}</span>
-        <strong data-dropdown-label>${selectedOption.label}</strong>
+        <span class="filter-dropdown-label-text">${label}: <strong data-dropdown-label>${selectedOption.label}</strong> ▾</span>
       </summary>
       <div class="filter-dropdown-menu" role="listbox" aria-label="${label}">
         ${options
-          .map(
-            (option) => `
+      .map(
+        (option) => `
               <button
                 class="filter-dropdown-option ${option.value === value ? "selected" : ""}"
                 type="button"
@@ -187,8 +264,8 @@ function FilterDropdown({ name, label, options, value }) {
                 data-dropdown-label="${escapeHtml(option.label)}"
               >${option.label}</button>
             `
-          )
-          .join("")}
+      )
+      .join("")}
       </div>
     </details>
   `;
