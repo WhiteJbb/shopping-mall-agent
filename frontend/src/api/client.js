@@ -1,9 +1,18 @@
 import { getUserId } from "../store/auth.js";
 import { getSessionId } from "../store/session.js";
 
+// Render에 배포한 백엔드 주소로 교체한다 (Render 대시보드에 표시되는 URL).
+const PRODUCTION_API_BASE_URL = "https://shopping-mall-agent-backend.onrender.com";
+
+const IS_LOCALHOST = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
 const API_BASE_URL =
   window.SHOPPING_MALL_API_BASE_URL ??
-  (window.location.port === "8000" ? "" : "http://localhost:8000");
+  (IS_LOCALHOST
+    ? window.location.port === "8000"
+      ? ""
+      : "http://localhost:8000"
+    : PRODUCTION_API_BASE_URL);
 
 export async function request(path, options = {}) {
   const headers = new Headers(options.headers ?? {});
