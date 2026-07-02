@@ -6,8 +6,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app import models
-from backend.app.database import Base, SessionLocal, engine
-from backend.app.routers import cart, orders, products
+from backend.app.database import Base, SessionLocal, engine, run_light_migrations
+from backend.app.routers import addresses, auth, cart, orders, products, users
 from backend.app.seed import seed_products
 
 
@@ -33,6 +33,9 @@ app.add_middleware(
 app.include_router(products.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(addresses.router)
 
 if FRONTEND_DIR.exists():
     app.mount("/src", StaticFiles(directory=FRONTEND_DIR / "src"), name="src")
@@ -42,6 +45,8 @@ if FRONTEND_DIR.exists():
 @app.on_event("startup")
 def startup() -> None:
     _ = models
+    Base.metadata.create_all(bind=engine)
+    run_light_migrations()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:

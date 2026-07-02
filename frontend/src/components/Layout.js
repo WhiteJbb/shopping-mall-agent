@@ -1,4 +1,4 @@
-export function Layout({ cartCount }) {
+export function Layout({ cartCount, currentUser }) {
   const isCartEmpty = !cartCount;
   return `
     <header class="app-header">
@@ -9,6 +9,19 @@ export function Layout({ cartCount }) {
           <a href="/orders" data-link>주문 내역</a>
         </nav>
         <div class="header-actions">
+          ${
+            currentUser
+              ? `
+                <div class="header-user-group">
+                  <a class="header-user-link" href="/mypage" data-link>
+                    <span class="header-user-status-dot"></span>
+                    ${currentUser.name}님
+                  </a>
+                  <button class="header-logout-btn" id="logout-button" type="button">LOGOUT</button>
+                </div>
+              `
+              : `<a class="header-text-link" href="/login" data-link>로그인</a>`
+          }
           <a class="icon-link" href="/cart" data-link aria-label="장바구니">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="9" cy="21" r="1"></circle>

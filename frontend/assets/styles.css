@@ -172,6 +172,24 @@ img {
   gap: 4px;
 }
 
+.header-text-link {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.header-text-link:hover {
+  color: var(--text);
+}
+
 .icon-link {
   position: relative;
   width: 38px;
@@ -1676,12 +1694,16 @@ dd {
   border-top: 0;
 }
 
-.product-card:hover .tech-frame::before {
+.product-card:hover .tech-frame::before,
+.tech-frame:hover::before,
+.tech-frame:focus-within::before {
   transform: translate(-2px, -2px);
   border-color: var(--price); /* Shift to Cherry Red on hover */
 }
 
-.product-card:hover .tech-frame::after {
+.product-card:hover .tech-frame::after,
+.tech-frame:hover::after,
+.tech-frame:focus-within::after {
   transform: translate(2px, 2px);
   border-color: var(--price);
 }
@@ -1827,4 +1849,216 @@ dd {
   display: flex;
   align-items: center;
   font-family: var(--font-mono);
+}
+
+/* ---------- Auth & MyPage ---------- */
+
+.auth-layout {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-form {
+  width: min(420px, 100%);
+}
+
+.auth-form-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.checkout-form input {
+  font-size: 13px;
+}
+
+.checkout-form input::placeholder {
+  color: var(--muted);
+  opacity: 0.5;
+  font-size: 12px;
+}
+
+.auth-form .checkout-form {
+  gap: 20px;
+}
+
+.checkout-form input:disabled {
+  color: var(--muted);
+  background: var(--surface-strong);
+  cursor: not-allowed;
+}
+
+.checkbox-label {
+  display: flex !important;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  color: var(--text) !important;
+}
+
+.checkbox-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+
+.mypage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 24px;
+  align-items: start;
+}
+
+.mypage-column {
+  display: grid;
+  gap: 20px;
+}
+
+.mypage-column .summary-panel {
+  position: sticky;
+  top: 84px;
+}
+
+.address-list {
+  display: grid;
+  gap: 10px;
+}
+
+.address-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-strong);
+}
+
+.address-row-main {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.address-row-main strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.address-row-main span {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.address-row-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.default-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+  background: rgba(34, 139, 230, 0.14);
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.address-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.empty-inline-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .mypage-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .mypage-column .summary-panel {
+    position: static;
+  }
+}
+
+/* ---------- Header User Status Area ---------- */
+.header-user-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  height: 32px;
+  margin-right: 6px;
+  transition: border-color 0.15s ease;
+}
+
+.header-user-group:hover,
+.header-user-group:focus-within {
+  border-color: var(--line-strong);
+}
+
+.header-user-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.15s ease;
+}
+
+.header-user-link:hover {
+  color: var(--brand);
+}
+
+.header-user-status-dot {
+  width: 6px;
+  height: 6px;
+  background: #40c057; /* Online green */
+  border-radius: 50%;
+  box-shadow: 0 0 4px #40c057;
+  display: inline-block;
+}
+
+.header-logout-btn {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: color 0.15s ease;
+  text-transform: uppercase;
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-logout-btn:hover {
+  color: var(--price); /* Warm cherry red on hover logout */
 }

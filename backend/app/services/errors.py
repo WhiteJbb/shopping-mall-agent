@@ -12,3 +12,7 @@ class ServiceValidationError(ServiceError):
 
 class ConflictError(ServiceError):
     status_code = 409
+
+
+class UnauthorizedError(ServiceError):
+    status_code = 401

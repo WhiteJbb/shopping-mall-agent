@@ -1,13 +1,20 @@
+import { getAddresses } from "../api/addresses.js";
 import { getCart } from "../api/cart.js";
 import { createOrder } from "../api/orders.js";
 import { EmptyState } from "../components/EmptyState.js";
+import { getCurrentUser } from "../store/auth.js";
 import { formatMoney } from "../types/models.js";
 
 export async function CheckoutPage({ outlet, navigate, refreshCartCount, showToast }) {
   outlet.innerHTML = `<div class="page-status">주문 정보를 불러오는 중입니다.</div>`;
 
   try {
-    const cart = await getCart();
+    const currentUser = getCurrentUser();
+    const [cart, addresses] = await Promise.all([
+      getCart(),
+      currentUser ? getAddresses().catch(() => []) : Promise.resolve([]),
+    ]);
+
     if (!cart.items.length) {
       outlet.innerHTML = EmptyState({
         title: "주문할 상품이 없습니다.",
@@ -25,6 +32,27 @@ export async function CheckoutPage({ outlet, navigate, refreshCartCount, showToa
       <section class="checkout-layout">
         <form id="checkout-form" class="checkout-form">
           <h2>배송 정보</h2>
+          ${
+            addresses.length
+              ? `
+                <label>
+                  저장된 배송지
+                  <select id="saved-address-select">
+                    <option value="">직접 입력</option>
+                    ${addresses
+                      .map(
+                        (address) => `
+                          <option value="${address.id}" ${address.isDefault ? "selected" : ""}>
+                            ${address.label} · ${address.receiverName}
+                          </option>
+                        `
+                      )
+                      .join("")}
+                  </select>
+                </label>
+              `
+              : ""
+          }
           <label>
             받는 사람
             <input name="receiverName" required autocomplete="name" />
@@ -61,7 +89,28 @@ export async function CheckoutPage({ outlet, navigate, refreshCartCount, showToa
       </section>
     `;
 
-    outlet.querySelector("#checkout-form").addEventListener("submit", async (event) => {
+    const form = outlet.querySelector("#checkout-form");
+    const savedAddressSelect = outlet.querySelector("#saved-address-select");
+
+    function applySavedAddress(addressId) {
+      const address = addresses.find((item) => String(item.id) === String(addressId));
+      if (!address) return;
+      form.elements.receiverName.value = address.receiverName;
+      form.elements.address.value = address.address;
+      form.elements.phone.value = address.phone;
+    }
+
+    if (savedAddressSelect) {
+      const defaultAddress = addresses.find((address) => address.isDefault);
+      if (defaultAddress) {
+        applySavedAddress(defaultAddress.id);
+      }
+      savedAddressSelect.addEventListener("change", (event) => {
+        applySavedAddress(event.target.value);
+      });
+    }
+
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
       const payload = {

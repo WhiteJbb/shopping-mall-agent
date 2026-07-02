@@ -2,17 +2,21 @@ import { getCart } from "./api/cart.js";
 import { Layout } from "./components/Layout.js";
 import { CartPage } from "./pages/CartPage.js";
 import { CheckoutPage } from "./pages/CheckoutPage.js";
+import { LoginPage } from "./pages/LoginPage.js";
+import { MyPage } from "./pages/MyPage.js";
 import { OrderCompletePage } from "./pages/OrderCompletePage.js";
 import { OrderListPage } from "./pages/OrderListPage.js";
 import { ProductDetailPage } from "./pages/ProductDetailPage.js";
 import { ProductListPage } from "./pages/ProductListPage.js";
+import { clearCurrentUser, getCurrentUser } from "./store/auth.js";
 
 const app = document.querySelector("#app");
 const toast = document.querySelector("#toast");
 
 async function render() {
   const cartCount = await getCartCount();
-  app.innerHTML = Layout({ cartCount });
+  const currentUser = getCurrentUser();
+  app.innerHTML = Layout({ cartCount, currentUser });
   const outlet = app.querySelector("#view");
   const context = {
     outlet,
@@ -20,6 +24,15 @@ async function render() {
     refreshCartCount,
     showToast,
   };
+
+  const logoutButton = app.querySelector("#logout-button");
+  if (logoutButton) {
+    logoutButton.addEventListener("click", () => {
+      clearCurrentUser();
+      showToast("로그아웃 되었습니다.");
+      navigate("/");
+    });
+  }
 
   const path = window.location.pathname;
   const productMatch = path.match(/^\/products\/(\d+)$/);
@@ -37,6 +50,10 @@ async function render() {
     await OrderCompletePage({ ...context, orderId: Number(orderMatch[1]) });
   } else if (path === "/orders") {
     await OrderListPage(context);
+  } else if (path === "/login") {
+    await LoginPage(context);
+  } else if (path === "/mypage") {
+    await MyPage(context);
   } else {
     navigate("/");
   }

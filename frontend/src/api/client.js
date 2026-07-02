@@ -1,3 +1,4 @@
+import { getUserId } from "../store/auth.js";
 import { getSessionId } from "../store/session.js";
 
 const API_BASE_URL =
@@ -7,6 +8,11 @@ const API_BASE_URL =
 export async function request(path, options = {}) {
   const headers = new Headers(options.headers ?? {});
   headers.set("X-Session-Id", getSessionId());
+
+  const userId = getUserId();
+  if (userId) {
+    headers.set("X-User-Id", String(userId));
+  }
 
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

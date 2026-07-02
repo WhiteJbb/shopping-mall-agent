@@ -16,6 +16,7 @@ class Order(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     order_number: Mapped[str] = mapped_column(String(40), nullable=False, unique=True, index=True)
     session_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     total_price: Mapped[int] = mapped_column(Integer, nullable=False)
     receiver_name: Mapped[str] = mapped_column(String(80), nullable=False)
     address: Mapped[str] = mapped_column(String(300), nullable=False)

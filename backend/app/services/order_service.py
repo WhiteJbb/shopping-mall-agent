@@ -1,6 +1,7 @@
 from datetime import datetime
 from uuid import uuid4
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from backend.app.models.cart import CartItem
@@ -9,7 +10,12 @@ from backend.app.schemas.order import OrderCreate
 from backend.app.services.errors import ConflictError, NotFoundError, ServiceValidationError
 
 
-def create_order(db: Session, session_id: str, payload: OrderCreate) -> Order:
+def create_order(
+    db: Session,
+    session_id: str,
+    payload: OrderCreate,
+    user_id: int | None = None,
+) -> Order:
     items = (
         db.query(CartItem)
         .filter(CartItem.session_id == session_id)
@@ -28,6 +34,7 @@ def create_order(db: Session, session_id: str, payload: OrderCreate) -> Order:
     order = Order(
         order_number=_create_order_number(),
         session_id=session_id,
+        user_id=user_id,
         total_price=total_price,
         receiver_name=payload.receiver_name,
         address=payload.address,
@@ -57,24 +64,28 @@ def create_order(db: Session, session_id: str, payload: OrderCreate) -> Order:
     return order
 
 
-def get_order(db: Session, session_id: str, order_id: int) -> Order:
-    order = (
-        db.query(Order)
-        .filter(Order.id == order_id, Order.session_id == session_id)
-        .one_or_none()
-    )
+def get_order(db: Session, session_id: str, order_id: int, user_id: int | None = None) -> Order:
+    query = db.query(Order).filter(Order.id == order_id)
+    query = query.filter(_owner_filter(session_id, user_id))
+    order = query.one_or_none()
     if not order:
         raise NotFoundError("Order not found")
     return order
 
 
-def list_orders(db: Session, session_id: str) -> list[Order]:
+def list_orders(db: Session, session_id: str, user_id: int | None = None) -> list[Order]:
     return (
         db.query(Order)
-        .filter(Order.session_id == session_id)
+        .filter(_owner_filter(session_id, user_id))
         .order_by(Order.created_at.desc(), Order.id.desc())
         .all()
     )
+
+
+def _owner_filter(session_id: str, user_id: int | None):
+    if user_id is not None:
+        return or_(Order.session_id == session_id, Order.user_id == user_id)
+    return Order.session_id == session_id
 
 
 def _create_order_number() -> str:

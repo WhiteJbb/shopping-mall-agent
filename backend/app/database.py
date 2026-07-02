@@ -1,22 +1,30 @@
+import os
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 DATABASE_PATH = BACKEND_DIR / "shopping_mall.db"
-DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+DEFAULT_DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+
+# DATABASE_URL을 설정하면 Supabase 등 외부 Postgres를 그대로 쓸 수 있다.
+# 예: postgresql+psycopg2://postgres:[PASSWORD]@db.xxxx.supabase.co:5432/postgres?sslmode=require
+# 설정하지 않으면 기존 로컬 SQLite 파일을 사용한다.
+DATABASE_URL = os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
 class Base(DeclarativeBase):
     pass
 
 
+_connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},
+    connect_args=_connect_args,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -27,3 +35,29 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+def run_light_migrations() -> None:
+    """기존 SQLite DB 스키마를 새 모델에 맞추는 가벼운 마이그레이션.
+
+    Alembic 없이 로컬 dev DB에서 create_all()이 건드리지 못하는
+    기존 테이블의 컬럼 추가/구조 변경을 처리한다. create_all() 이후,
+    다시 create_all()을 호출해 여기서 드롭한 테이블을 재생성해야 한다.
+    """
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+
+    if "orders" in tables:
+        columns = {column["name"] for column in inspector.get_columns("orders")}
+        if "user_id" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE orders ADD COLUMN user_id INTEGER"))
+
+    if "users" in tables:
+        columns = {column["name"] for column in inspector.get_columns("users")}
+        if "username" not in columns:
+            # 이메일 기반 mock 로그인 스키마 -> 아이디/비밀번호 스키마로 교체.
+            # users/addresses는 비어 있는 dev 데이터라 안전하게 재생성한다.
+            with engine.begin() as conn:
+                conn.execute(text("DROP TABLE IF EXISTS addresses"))
+                conn.execute(text("DROP TABLE IF EXISTS users"))
