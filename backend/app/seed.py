@@ -10,7 +10,7 @@ SEED_PRODUCTS = [
         "category": "keyboard",
         "price": 129000,
         "stock": 30,
-        "image_url": "/assets/product-images/keyboard-1.png",
+        "image_url": "assets/product-images/keyboard-1.png",
         "tags": ["네이버상위 1위", "로지텍공식스토어", "키보드"],
     },
     {
@@ -19,7 +19,7 @@ SEED_PRODUCTS = [
         "category": "keyboard",
         "price": 249000,
         "stock": 24,
-        "image_url": "/assets/product-images/keyboard-2.png",
+        "image_url": "assets/product-images/keyboard-2.png",
         "tags": ["네이버상위 2위", "로지텍공식스토어", "평점 4.88"],
     },
     {
@@ -28,7 +28,7 @@ SEED_PRODUCTS = [
         "category": "keyboard",
         "price": 21900,
         "stock": 18,
-        "image_url": "/assets/product-images/keyboard-3.jpg",
+        "image_url": "assets/product-images/keyboard-3.jpg",
         "tags": ["네이버상위 3위", "맥스틸 공식스토어", "평점 4.84"],
     },
     {
@@ -37,7 +37,7 @@ SEED_PRODUCTS = [
         "category": "mouse",
         "price": 109000,
         "stock": 30,
-        "image_url": "/assets/product-images/mouse-1.png",
+        "image_url": "assets/product-images/mouse-1.png",
         "tags": ["네이버상위 1위", "로지텍공식스토어", "평점 5.0"],
     },
     {
@@ -46,7 +46,7 @@ SEED_PRODUCTS = [
         "category": "mouse",
         "price": 46900,
         "stock": 24,
-        "image_url": "/assets/product-images/mouse-2.png",
+        "image_url": "assets/product-images/mouse-2.png",
         "tags": ["네이버상위 2위", "로지텍공식스토어", "리뷰 1.4만"],
     },
     {
@@ -55,7 +55,7 @@ SEED_PRODUCTS = [
         "category": "mouse",
         "price": 25900,
         "stock": 18,
-        "image_url": "/assets/product-images/mouse-3.jpg",
+        "image_url": "assets/product-images/mouse-3.jpg",
         "tags": ["네이버상위 3위", "맥스틸 공식스토어", "평점 4.79"],
     },
     {
@@ -64,7 +64,7 @@ SEED_PRODUCTS = [
         "category": "monitor",
         "price": 269000,
         "stock": 30,
-        "image_url": "/assets/product-images/monitor-1.png",
+        "image_url": "assets/product-images/monitor-1.png",
         "tags": ["네이버상위 1위", "이노스 스토어", "리뷰 2,504"],
     },
     {
@@ -73,7 +73,7 @@ SEED_PRODUCTS = [
         "category": "monitor",
         "price": 399000,
         "stock": 24,
-        "image_url": "/assets/product-images/monitor-2.png",
+        "image_url": "assets/product-images/monitor-2.png",
         "tags": ["네이버상위 2위", "이노스 스토어", "평점 4.89"],
     },
     {
@@ -82,7 +82,7 @@ SEED_PRODUCTS = [
         "category": "monitor",
         "price": 189000,
         "stock": 18,
-        "image_url": "/assets/product-images/monitor-3.jpg",
+        "image_url": "assets/product-images/monitor-3.jpg",
         "tags": ["네이버상위 3위", "이노스 스토어", "평점 4.89"],
     },
     {
@@ -91,7 +91,7 @@ SEED_PRODUCTS = [
         "category": "earphone",
         "price": 164000,
         "stock": 30,
-        "image_url": "/assets/product-images/earphone-1.jpg",
+        "image_url": "assets/product-images/earphone-1.jpg",
         "tags": ["네이버상위 1위", "Poly 브랜드 스토어", "리뷰 2,002"],
     },
     {
@@ -100,7 +100,7 @@ SEED_PRODUCTS = [
         "category": "earphone",
         "price": 163000,
         "stock": 24,
-        "image_url": "/assets/product-images/earphone-2.jpg",
+        "image_url": "assets/product-images/earphone-2.jpg",
         "tags": ["네이버상위 2위", "SHURE 스토어", "평점 4.85"],
     },
     {
@@ -109,7 +109,7 @@ SEED_PRODUCTS = [
         "category": "earphone",
         "price": 9900,
         "stock": 18,
-        "image_url": "/assets/product-images/earphone-3.jpg",
+        "image_url": "assets/product-images/earphone-3.jpg",
         "tags": ["네이버상위 3위", "맥스틸 스토어", "평점 4.61"],
     },
     {
@@ -118,7 +118,7 @@ SEED_PRODUCTS = [
         "category": "charger",
         "price": 95900,
         "stock": 30,
-        "image_url": "/assets/product-images/charger-1.png",
+        "image_url": "assets/product-images/charger-1.png",
         "tags": ["네이버상위 1위", "앤커 공식스토어", "충전기"],
     },
     {
@@ -127,7 +127,7 @@ SEED_PRODUCTS = [
         "category": "charger",
         "price": 14990,
         "stock": 24,
-        "image_url": "/assets/product-images/charger-2.jpg",
+        "image_url": "assets/product-images/charger-2.jpg",
         "tags": ["네이버상위 2위", "스카이공식스토어", "GaN65"],
     },
     {
@@ -136,7 +136,7 @@ SEED_PRODUCTS = [
         "category": "charger",
         "price": 19800,
         "stock": 18,
-        "image_url": "/assets/product-images/charger-3.jpg",
+        "image_url": "assets/product-images/charger-3.jpg",
         "tags": ["네이버상위 3위", "심상현의 스토어", "평점 4.94"],
     },
     {
@@ -145,7 +145,7 @@ SEED_PRODUCTS = [
         "category": "laptop_accessory",
         "price": 43900,
         "stock": 30,
-        "image_url": "/assets/product-images/laptop-accessory-1.jpg",
+        "image_url": "assets/product-images/laptop-accessory-1.jpg",
         "tags": ["네이버상위 1위", "감성공장스토어", "평점 4.86"],
     },
     {
@@ -154,7 +154,7 @@ SEED_PRODUCTS = [
         "category": "laptop_accessory",
         "price": 23900,
         "stock": 24,
-        "image_url": "/assets/product-images/laptop-accessory-2.jpg",
+        "image_url": "assets/product-images/laptop-accessory-2.jpg",
         "tags": ["네이버상위 2위", "감성공장스토어", "리뷰 601"],
     },
     {
@@ -163,7 +163,7 @@ SEED_PRODUCTS = [
         "category": "laptop_accessory",
         "price": 21900,
         "stock": 18,
-        "image_url": "/assets/product-images/laptop-accessory-3.jpg",
+        "image_url": "assets/product-images/laptop-accessory-3.jpg",
         "tags": ["네이버상위 3위", "모락스토어", "평점 4.85"],
     },
 ]

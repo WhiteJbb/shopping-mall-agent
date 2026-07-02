@@ -75,9 +75,8 @@ DATABASE_URL="postgresql+psycopg2://postgres.<project-ref>:<PASSWORD>@aws-<regio
 2. "New" → "Blueprint" 선택 → 이 저장소를 고르면 `render.yaml`을 자동으로 읽어서 서비스 설정을 만들어준다.
 3. 배포 전에 환경 변수 2개를 채운다 (Render 대시보드 → 서비스 → Environment):
    - `DATABASE_URL`: 위 Supabase 연결 문자열 (`postgresql+psycopg2://...?sslmode=require`)
-   - `CORS_ALLOWED_ORIGINS`: 프론트를 배포한 주소 (예: `https://<github-username>.github.io`). 여러 개면 쉼표로 구분.
-4. Deploy 클릭. 완료되면 `https://<서비스이름>.onrender.com` 같은 주소가 발급된다. 이 주소를 아래 [Vercel 배포](#vercel-배포-프론트) 1번 단계에서 그대로 쓴다.
-5. 프론트를 Vercel에 올린 뒤, 그 Vercel 주소를 여기 `CORS_ALLOWED_ORIGINS`에 추가하고 저장한다(Render는 env var 저장 시 자동 재배포된다).
+   - `CORS_ALLOWED_ORIGINS`: `https://deskgear.whitejbb.cloud` (커스텀 도메인 사용 중). 여러 개면 쉼표로 구분. 커스텀 도메인 DNS/HTTPS가 아직 준비 안 됐다면 `https://whitejbb.github.io`도 같이 넣어두면 그 사이엔 기본 주소로 접속해도 CORS가 막히지 않는다.
+4. Deploy 클릭. 완료되면 `https://<서비스이름>.onrender.com` 같은 주소가 발급된다. 이 주소를 아래 [GitHub Pages 배포](#github-pages-배포-프론트) 1번 단계에서 그대로 쓴다.
 
 **참고 / 제약:**
 
@@ -86,9 +85,18 @@ DATABASE_URL="postgresql+psycopg2://postgres.<project-ref>:<PASSWORD>@aws-<regio
 - `render.yaml`의 `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`는 `sync: false`로 설정되어 있어 레포에 값이 저장되지 않는다. 값은 Render 대시보드에서만 직접 입력한다(비밀번호를 git에 커밋하지 않기 위함).
 - 이 환경에서는 실제 Render 계정으로 배포까지 테스트하지 못했다. `render.yaml` 문법과 로컬에서의 `$PORT`/CORS 환경변수 동작까지만 확인했다.
 
-## Vercel 배포 (프론트)
+## GitHub Pages 배포 (프론트)
 
-프론트(`frontend/`)는 순수 정적 파일(빌드 도구 없음)이라 Vercel에서 "Other" 프리셋으로 그대로 올리면 된다. DB는 Supabase, 백엔드는 Render라는 전제로 설명한다. **Render 배포를 먼저 끝내고 그 주소를 알고 있어야** 이 단계를 정확히 진행할 수 있다.
+프론트(`frontend/`)는 순수 정적 파일(빌드 도구 없음)이고, `.github/workflows/deploy-pages.yml`이 `main` 브랜치에서 `frontend/`가 바뀔 때마다 자동으로 GitHub Pages에 배포한다. DB는 Supabase, 백엔드는 Render라는 전제로 설명한다. **Render 배포를 먼저 끝내고 그 주소를 알고 있어야** 1번을 정확히 진행할 수 있다.
+
+이 프로젝트는 커스텀 도메인 `https://deskgear.whitejbb.cloud`로 서빙한다(DNS에 `deskgear` CNAME → `whitejbb.github.io` 등록됨). 커스텀 도메인은 서브경로 없이 도메인 루트에서 서빙되므로 아래 서브경로 이슈는 해당하지 않는다.
+
+(참고: GitHub Pages 기본 주소, 즉 커스텀 도메인 없이 쓰면 `https://whitejbb.github.io/shopping-mall-agent/`처럼 저장소 이름이 서브경로로 붙는다. 이 서브경로 때문에 정적 자산 경로, SPA 라우팅(`/cart`, `/mypage` 등)이 도메인 루트를 가정하면 깨지는데, 아래 항목이 이미 코드에서 이 경우까지 자동으로 처리한다. 커스텀 도메인이든 기본 주소든 코드 수정 없이 그대로 동작한다.)
+
+- `frontend/index.html`의 인라인 스크립트가 `hostname`이 `*.github.io`면 `<base href="/shopping-mall-agent/">`를 주입하고, 아니면(커스텀 도메인, 로컬, Render 통합 서빙 모두 포함) `<base href="/">`를 쓴다. 그래서 `assets/styles.css`, `src/main.js` 같은 상대경로 참조가 모든 경우에 올바르게 풀린다.
+- 상품 이미지 URL(`image_url`)도 절대경로(`/assets/...`)가 아니라 상대경로(`assets/...`)로 저장하도록 `seed.py`/`product_service.py`를 바꿔서 같은 `<base>` 메커니즘을 탄다.
+- `frontend/src/basePath.js`의 `BASE_PATH`도 같은 `*.github.io` 여부로 분기해서 `main.js`의 라우팅(`navigate()`, 현재 경로 파싱)에 반영한다. 기본 주소는 `/shopping-mall-agent/cart`로 접속해도 내부적으로 `/cart`로 정상 매칭되고, 커스텀 도메인은 처음부터 `/cart`라 매칭할 게 없다.
+- GitHub Actions가 배포 직전에 `frontend/index.html`을 `frontend/404.html`로도 복사한다. GitHub Pages는 존재하지 않는 경로 요청 시 `404.html`을 보여주되 주소창의 실제 URL은 그대로 유지하므로, SPA가 그 URL을 읽고 올바르게 라우팅한다(새로고침/딥링크 대응).
 
 **1. 백엔드 주소를 코드에 반영한다 (직접 해야 함, 커밋 필요)**
 
@@ -98,27 +106,23 @@ DATABASE_URL="postgresql+psycopg2://postgres.<project-ref>:<PASSWORD>@aws-<regio
 const PRODUCTION_API_BASE_URL = "https://<render에서-발급된-주소>.onrender.com";
 ```
 
-이 값은 브라우저의 `hostname`이 `localhost`/`127.0.0.1`이 아닐 때만 쓰인다. 로컬 개발(`bash scripts/dev.sh`)은 계속 로컬 백엔드를 바라보므로 실수로 배포된 Supabase DB를 건드릴 걱정은 없다. 바꾼 뒤 git에 커밋 & 푸시한다.
+이 값은 브라우저의 `hostname`이 `localhost`/`127.0.0.1`이 아닐 때만 쓰인다. 로컬 개발(`bash scripts/dev.sh`)은 계속 로컬 백엔드를 바라보므로 실수로 배포된 Supabase DB를 건드릴 걱정은 없다.
 
-**2. Vercel 대시보드에서 해야 하는 것 (직접 해야 함)**
+**2. GitHub 저장소 설정 (직접 해야 함, 최초 1회)**
 
-1. https://vercel.com 에서 계정 생성 후 GitHub 저장소 연결(Import Project).
-2. 프로젝트 설정에서:
-   - **Root Directory**: `frontend`
-   - **Framework Preset**: `Other`
-   - **Build Command**: 비워둔다 (빌드 단계 없음)
-   - **Output Directory**: 비워두거나 `.` (Root Directory 자체가 배포 대상)
-3. Deploy 클릭. 완료되면 `https://<프로젝트명>.vercel.app` 주소가 발급된다.
-4. 이 주소를 Render 대시보드의 `CORS_ALLOWED_ORIGINS` 환경 변수에 추가한다(콤마로 여러 개 구분 가능). 저장하면 Render가 자동 재배포된다.
+1. GitHub 저장소 → Settings → Pages → "Build and deployment" → Source를 **"GitHub Actions"**로 지정한다(브랜치 배포 방식이 아니다).
+2. 같은 Pages 설정 화면의 **Custom domain**에 `deskgear.whitejbb.cloud`를 입력하고 저장한다. DNS 확인이 끝나면 **Enforce HTTPS**를 켠다. GitHub Actions로 배포하는 경우 레포에 `CNAME` 파일을 따로 커밋할 필요는 없다(있어도 무시된다) — 도메인은 이 설정 화면이 유일한 소스다.
+3. 위 1번(백엔드 주소)에서 바꾼 `client.js`를 커밋하고 `main`에 푸시한다. `.github/workflows/deploy-pages.yml`이 자동으로 실행되어 배포한다. 진행 상황은 저장소의 "Actions" 탭에서 확인한다.
+4. 완료되면 `https://deskgear.whitejbb.cloud`에서 접속할 수 있다.
+5. 이 origin(`https://deskgear.whitejbb.cloud`)이 Render의 `CORS_ALLOWED_ORIGINS`에 들어있는지 확인한다(위 Render 섹션 3번).
 
-레포에 이미 추가해 둔 `frontend/vercel.json`이 `/cart`, `/mypage`, `/products/123` 같은 클라이언트 라우팅 경로를 새로고침해도 `index.html`로 정상 연결되도록 rewrite 처리를 해준다(SPA 404 방지).
-
-**커스텀 도메인을 쓰거나 이 값을 배포 환경마다 다르게 주고 싶다면**, 빌드 없이도 `window.SHOPPING_MALL_API_BASE_URL`을 먼저 설정해두면 `PRODUCTION_API_BASE_URL`보다 우선한다 (`client.js` 참고).
+**저장소 이름을 바꿀 경우**(커스텀 도메인과는 무관), `frontend/index.html`의 `<base>` 주입 스크립트와 `frontend/src/basePath.js`의 `BASE_PATH`에 하드코딩된 `/shopping-mall-agent` 문자열도 새 저장소 이름으로 바꿔야 한다. 이건 GitHub Pages 기본 주소(`*.github.io/<repo>/`)를 쓸 때만 해당하는 서브경로 문제라, 커스텀 도메인만 쓴다면 이 부분은 신경 쓰지 않아도 된다(호스트명이 `*.github.io`가 아니므로 코드가 자동으로 서브경로 없는 쪽으로 분기한다).
 
 **참고:**
 
-- 이 환경에는 실제 Vercel 계정이 없어서 대시보드 클릭까지는 테스트하지 못했다. `frontend/vercel.json`의 rewrite 문법과, `client.js`의 로컬/배포 자동 분기 로직(로컬 8000/5173, 임의의 배포 도메인, 수동 오버라이드 4가지 케이스)은 로컬에서 시뮬레이션해 확인했다.
-- Supabase → Render → Vercel 순서로 배포하는 걸 권장한다. Render가 있어야 `PRODUCTION_API_BASE_URL`을 채울 수 있고, Vercel 주소가 있어야 Render의 `CORS_ALLOWED_ORIGINS`를 채울 수 있어서 서로 맞물려 있다.
+- 이 환경에는 실제 GitHub Actions 실행 결과(Pages 배포)를 확인할 방법이 없어서, `<base>` 주입/`BASE_PATH` 라우팅 분기 로직은 로컬에서 각 케이스(로컬, `*.github.io`, 커스텀 도메인)를 시뮬레이션해 확인했고, 워크플로우 YAML 문법도 확인했다. 실제 배포 후 Actions 탭에서 실패하면 로그를 가져오면 바로 봐드릴 수 있다.
+- Custom domain 필드가 배포마다 초기화되는 문제가 GitHub 커뮤니티에 보고된 적이 있다. 배포 후 사이트가 갑자기 `whitejbb.github.io` 기본 주소로만 뜨고 커스텀 도메인이 빠져 있다면, Settings → Pages에서 Custom domain 값이 비어있는지 먼저 확인한다.
+- Supabase → Render → GitHub Pages 순서로 배포하는 걸 권장한다. Render가 있어야 `PRODUCTION_API_BASE_URL`을 채울 수 있다.
 
 ## 주요 API
 

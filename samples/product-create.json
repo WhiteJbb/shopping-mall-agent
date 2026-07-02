@@ -4,6 +4,6 @@
   "category": "charger",
   "price": 42000,
   "stock": 25,
-  "imageUrl": "/assets/product-images/charger-2.jpg",
+  "imageUrl": "assets/product-images/charger-2.jpg",
   "tags": ["휴대용", "고성능"]
 }

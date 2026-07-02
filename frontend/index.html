@@ -2,16 +2,34 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // GitHub Pages 프로젝트 사이트(/<repo>/ 서브경로)에서도 아래의 상대경로
+      // 자산 참조(assets/..., src/...)가 올바르게 풀리도록 <base>를 주입한다.
+      // 로컬 개발/Render 통합 서빙(둘 다 도메인 루트)에서는 "/"라 동작이 그대로다.
+      (function () {
+        var isGithubPages = window.location.hostname.endsWith(".github.io");
+        var base = document.createElement("base");
+        base.href = isGithubPages ? "/shopping-mall-agent/" : "/";
+        document.head.appendChild(base);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DeskGear — 데스크 주변기기 전문몰</title>
+    <!-- Open Graph Metadata for Mobile Link Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="DeskGear — 데스크 주변기기 전문몰" />
+    <meta property="og:description" content="프리미엄 키보드, 마우스 및 데스크 주변기기 테크 전문 쇼핑몰" />
+    <meta property="og:image" content="https://deskgear.whitejbb.cloud/assets/deskgear_og_image.png" />
+    <meta property="og:url" content="https://deskgear.whitejbb.cloud" />
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/styles.css?v=member-auth-2" />
+    <link rel="stylesheet" href="assets/styles.css?v=member-auth-2" />
   </head>
   <body>
     <div id="app"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="/src/main.js?v=member-auth-2"></script>
+    <script type="module" src="src/main.js?v=member-auth-2"></script>
   </body>
 </html>

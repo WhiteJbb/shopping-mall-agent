@@ -61,3 +61,11 @@ def run_light_migrations() -> None:
             with engine.begin() as conn:
                 conn.execute(text("DROP TABLE IF EXISTS addresses"))
                 conn.execute(text("DROP TABLE IF EXISTS users"))
+
+    if "products" in tables:
+        # GitHub Pages 서브경로 배포 대응: image_url을 절대경로("/assets/...")에서
+        # <base> 태그 기준 상대경로("assets/...")로 통일. 이미 상대경로면 매치 안 되어 no-op.
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE products SET image_url = SUBSTR(image_url, 2) WHERE image_url LIKE '/assets/%'")
+            )

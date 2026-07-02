@@ -15,12 +15,12 @@ ALLOWED_CATEGORIES = (
 )
 
 CATEGORY_IMAGE_URLS = {
-    "keyboard": "/assets/product-images/keyboard-1.png",
-    "mouse": "/assets/product-images/mouse-1.png",
-    "monitor": "/assets/product-images/monitor-1.png",
-    "earphone": "/assets/product-images/earphone-1.jpg",
-    "charger": "/assets/product-images/charger-1.png",
-    "laptop_accessory": "/assets/product-images/laptop-accessory-1.jpg",
+    "keyboard": "assets/product-images/keyboard-1.png",
+    "mouse": "assets/product-images/mouse-1.png",
+    "monitor": "assets/product-images/monitor-1.png",
+    "earphone": "assets/product-images/earphone-1.jpg",
+    "charger": "assets/product-images/charger-1.png",
+    "laptop_accessory": "assets/product-images/laptop-accessory-1.jpg",
 }
 
 

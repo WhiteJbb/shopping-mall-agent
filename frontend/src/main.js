@@ -1,4 +1,5 @@
 import { getCart } from "./api/cart.js";
+import { BASE_PATH } from "./basePath.js";
 import { Layout } from "./components/Layout.js";
 import { CartPage } from "./pages/CartPage.js";
 import { CheckoutPage } from "./pages/CheckoutPage.js";
@@ -34,7 +35,9 @@ async function render() {
     });
   }
 
-  const path = window.location.pathname;
+  const rawPath = window.location.pathname;
+  const path =
+    BASE_PATH && rawPath.startsWith(BASE_PATH) ? rawPath.slice(BASE_PATH.length) || "/" : rawPath;
   const productMatch = path.match(/^\/products\/(\d+)$/);
   const orderMatch = path.match(/^\/orders\/(\d+)$/);
 
@@ -60,7 +63,7 @@ async function render() {
 }
 
 function navigate(path) {
-  window.history.pushState({}, "", path);
+  window.history.pushState({}, "", BASE_PATH + path);
   render();
 }
 
