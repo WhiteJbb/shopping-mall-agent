@@ -1,0 +1,9 @@
+{
+  "name": "휴대용 65W GaN 충전기 Plus",
+  "description": "노트북과 스마트폰을 함께 충전하기 좋은 소형 충전기입니다.",
+  "category": "charger",
+  "price": 42000,
+  "stock": 25,
+  "imageUrl": "/assets/product-images/charger-2.jpg",
+  "tags": ["휴대용", "고성능"]
+}

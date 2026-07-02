@@ -1,0 +1,203 @@
+import { addCartItem } from "../api/cart.js";
+import { getProducts } from "../api/products.js";
+import { ProductCard } from "../components/ProductCard.js";
+import { CATEGORIES, categoryLabel } from "../types/models.js";
+
+const SORT_OPTIONS = [
+  { value: "latest", label: "최신순" },
+  { value: "price_asc", label: "낮은 가격순" },
+  { value: "price_desc", label: "높은 가격순" },
+];
+
+const CATEGORY_OPTIONS = [
+  { value: "", label: "전체 카테고리" },
+  ...CATEGORIES.map((category) => ({ value: category, label: categoryLabel(category) })),
+];
+
+export async function ProductListPage({ outlet, navigate, refreshCartCount, showToast }) {
+  const params = new URLSearchParams(window.location.search);
+  const filters = {
+    q: params.get("q") ?? "",
+    category: params.get("category") ?? "",
+    sort: params.get("sort") ?? "latest",
+    minPrice: params.get("minPrice") ?? "",
+    maxPrice: params.get("maxPrice") ?? "",
+  };
+
+  outlet.innerHTML = `<div class="page-status">상품을 불러오는 중입니다.</div>`;
+
+  try {
+    const products = await getProducts(filters);
+    const selectedCategory = filters.category
+      ? categoryLabel(filters.category)
+      : filters.q
+        ? "검색 결과"
+        : "전체 상품";
+    outlet.innerHTML = `
+      <section class="category-row" aria-label="상품 카테고리">
+        <a class="${filters.category === "" ? "selected" : ""}" href="/" data-link>전체</a>
+        ${CATEGORIES.map(
+          (category) =>
+            `<a class="${filters.category === category ? "selected" : ""}" href="/?category=${category}" data-link>${categoryLabel(category)}</a>`
+        ).join("")}
+      </section>
+      <section class="toolbar-band">
+        <form class="product-toolbar" id="product-filter-form">
+          <input name="category" type="hidden" value="${escapeHtml(filters.category)}" />
+          <input name="sort" type="hidden" value="${escapeHtml(filters.sort)}" />
+          <label class="search-field">
+            <svg class="search-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input name="q" type="search" value="${escapeHtml(filters.q)}" placeholder="상품명, 스토어, 태그 검색" aria-label="상품 검색" />
+          </label>
+          ${FilterDropdown({
+            name: "category",
+            label: "카테고리",
+            options: CATEGORY_OPTIONS,
+            value: filters.category,
+          })}
+          ${FilterDropdown({
+            name: "sort",
+            label: "정렬",
+            options: SORT_OPTIONS,
+            value: filters.sort,
+          })}
+          <div class="price-filter" aria-label="가격 범위">
+            <label class="price-field">
+              <span>최소</span>
+              <input name="minPrice" type="number" min="0" value="${escapeHtml(filters.minPrice)}" placeholder="0" aria-label="최소 가격" />
+            </label>
+            <span class="price-divider"></span>
+            <label class="price-field">
+              <span>최대</span>
+              <input name="maxPrice" type="number" min="0" value="${escapeHtml(filters.maxPrice)}" placeholder="999999" aria-label="최대 가격" />
+            </label>
+          </div>
+          <button class="button search-submit" type="submit">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <span>검색</span>
+          </button>
+        </form>
+      </section>
+      <section class="ranking-section">
+        <div class="ranking-title-row">
+          <h1>${selectedCategory}</h1>
+          <span class="result-count">총 ${products.length}개</span>
+        </div>
+        <div class="product-grid">
+          ${
+            products.length
+              ? products.map(ProductCard).join("")
+              : `<div class="empty-state inline"><div class="empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></div><h2>조건에 맞는 상품이 없습니다.</h2><p>검색어나 필터를 바꿔보세요.</p></div>`
+          }
+        </div>
+      </section>
+    `;
+
+    const filterForm = outlet.querySelector("#product-filter-form");
+
+    filterForm.querySelectorAll("[data-dropdown]").forEach((dropdown) => {
+      dropdown.addEventListener("toggle", () => {
+        if (!dropdown.open) return;
+        filterForm.querySelectorAll("[data-dropdown]").forEach((otherDropdown) => {
+          if (otherDropdown !== dropdown) {
+            otherDropdown.removeAttribute("open");
+          }
+        });
+      });
+    });
+
+    filterForm.querySelectorAll("[data-dropdown-option]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const dropdown = button.closest("[data-dropdown]");
+        const input = filterForm.querySelector(`input[name="${button.dataset.dropdownName}"]`);
+        input.value = button.dataset.dropdownValue;
+        dropdown.querySelector("[data-dropdown-label]").textContent = button.dataset.dropdownLabel;
+        dropdown.querySelectorAll("[data-dropdown-option]").forEach((option) => {
+          const selected = option === button;
+          option.classList.toggle("selected", selected);
+          option.setAttribute("aria-selected", String(selected));
+        });
+        dropdown.removeAttribute("open");
+      });
+    });
+
+    filterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const next = new URLSearchParams();
+      ["q", "category", "sort", "minPrice", "maxPrice"].forEach((key) => {
+        const value = String(formData.get(key) ?? "").trim();
+        if (value && !(key === "sort" && value === "latest")) {
+          next.set(key, value);
+        }
+      });
+      navigate(`/${next.toString() ? `?${next.toString()}` : ""}`);
+    });
+
+    outlet.querySelectorAll("[data-add-product-id]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        try {
+          await addCartItem(Number(button.dataset.addProductId), 1);
+          await refreshCartCount();
+          navigate("/cart");
+        } catch (error) {
+          showToast(error.message);
+        }
+      });
+    });
+
+    outlet.querySelectorAll("[data-wishlist-product-id]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const selected = button.getAttribute("aria-pressed") !== "true";
+        button.setAttribute("aria-pressed", String(selected));
+        button.classList.toggle("selected", selected);
+      });
+    });
+  } catch (error) {
+    outlet.innerHTML = `<div class="page-status error">${error.message}</div>`;
+  }
+}
+
+function FilterDropdown({ name, label, options, value }) {
+  const selectedOption = options.find((option) => option.value === value) ?? options[0];
+  return `
+    <details class="filter-dropdown" data-dropdown>
+      <summary class="filter-dropdown-trigger">
+        <span class="filter-dropdown-kicker">${label}</span>
+        <strong data-dropdown-label>${selectedOption.label}</strong>
+      </summary>
+      <div class="filter-dropdown-menu" role="listbox" aria-label="${label}">
+        ${options
+          .map(
+            (option) => `
+              <button
+                class="filter-dropdown-option ${option.value === value ? "selected" : ""}"
+                type="button"
+                role="option"
+                aria-selected="${option.value === value}"
+                data-dropdown-option
+                data-dropdown-name="${name}"
+                data-dropdown-value="${escapeHtml(option.value)}"
+                data-dropdown-label="${escapeHtml(option.label)}"
+              >${option.label}</button>
+            `
+          )
+          .join("")}
+      </div>
+    </details>
+  `;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}

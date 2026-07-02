@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+backend/shopping_mall.db
+node_modules/
+dist/
+.DS_Store
