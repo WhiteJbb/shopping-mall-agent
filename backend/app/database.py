@@ -56,8 +56,11 @@ def run_light_migrations() -> None:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE orders ADD COLUMN payment_key VARCHAR(200)"))
         if "paid_at" not in columns:
+            # SQLite에는 있는 "DATETIME" 타입명이 Postgres에는 없어서(psycopg2.errors.UndefinedObject)
+            # 배포 환경(Supabase Postgres)에서 기동 자체가 실패했다. 방언별로 실제 존재하는 타입을 쓴다.
+            paid_at_type = "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "TIMESTAMP"
             with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE orders ADD COLUMN paid_at DATETIME"))
+                conn.execute(text(f"ALTER TABLE orders ADD COLUMN paid_at {paid_at_type}"))
 
     if "users" in tables:
         columns = {column["name"] for column in inspector.get_columns("users")}
