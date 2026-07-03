@@ -5,3 +5,5 @@ backend/shopping_mall.db
 node_modules/
 dist/
 .DS_Store
+.env
+.env.*

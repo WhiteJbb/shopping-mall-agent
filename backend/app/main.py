@@ -1,14 +1,17 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+load_dotenv()
+
 from backend.app import models
 from backend.app.database import Base, SessionLocal, engine, run_light_migrations
-from backend.app.routers import addresses, auth, cart, orders, products, users
+from backend.app.routers import addresses, admin, agent, auth, cart, customer_inquiries, orders, products, users
 from backend.app.seed import seed_products
 
 
@@ -49,6 +52,9 @@ app.include_router(orders.router)
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(addresses.router)
+app.include_router(agent.router)
+app.include_router(customer_inquiries.router)
+app.include_router(admin.router)
 
 if FRONTEND_DIR.exists():
     app.mount("/src", StaticFiles(directory=FRONTEND_DIR / "src"), name="src")

@@ -1,12 +1,18 @@
 import { getCart } from "./api/cart.js";
 import { BASE_PATH } from "./basePath.js";
+import { mountAgentChatPanel, setPageContext } from "./components/AgentChatPanel.js";
 import { Layout } from "./components/Layout.js";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage.js";
+import { AdminLoginPage } from "./pages/AdminLoginPage.js";
 import { CartPage } from "./pages/CartPage.js";
 import { CheckoutPage } from "./pages/CheckoutPage.js";
+import { CustomerInquiryPage } from "./pages/CustomerInquiryPage.js";
 import { LoginPage } from "./pages/LoginPage.js";
 import { MyPage } from "./pages/MyPage.js";
 import { OrderCompletePage } from "./pages/OrderCompletePage.js";
 import { OrderListPage } from "./pages/OrderListPage.js";
+import { PaymentFailPage } from "./pages/PaymentFailPage.js";
+import { PaymentSuccessPage } from "./pages/PaymentSuccessPage.js";
 import { ProductDetailPage } from "./pages/ProductDetailPage.js";
 import { ProductListPage } from "./pages/ProductListPage.js";
 import { clearCurrentUser, getCurrentUser } from "./store/auth.js";
@@ -40,6 +46,12 @@ async function render() {
     BASE_PATH && rawPath.startsWith(BASE_PATH) ? rawPath.slice(BASE_PATH.length) || "/" : rawPath;
   const productMatch = path.match(/^\/products\/(\d+)$/);
   const orderMatch = path.match(/^\/orders\/(\d+)$/);
+  const paymentSuccessMatch = path.match(/^\/orders\/(\d+)\/payment\/success$/);
+  const paymentFailMatch = path.match(/^\/orders\/(\d+)\/payment\/fail$/);
+
+  if (!productMatch) {
+    setPageContext(null);
+  }
 
   if (path === "/" || path === "") {
     await ProductListPage(context);
@@ -49,6 +61,10 @@ async function render() {
     await CartPage(context);
   } else if (path === "/checkout") {
     await CheckoutPage(context);
+  } else if (paymentSuccessMatch) {
+    await PaymentSuccessPage({ ...context, orderId: Number(paymentSuccessMatch[1]) });
+  } else if (paymentFailMatch) {
+    await PaymentFailPage({ ...context, orderId: Number(paymentFailMatch[1]) });
   } else if (orderMatch) {
     await OrderCompletePage({ ...context, orderId: Number(orderMatch[1]) });
   } else if (path === "/orders") {
@@ -57,6 +73,12 @@ async function render() {
     await LoginPage(context);
   } else if (path === "/mypage") {
     await MyPage(context);
+  } else if (path === "/inquiries") {
+    await CustomerInquiryPage(context);
+  } else if (path === "/admin/login") {
+    await AdminLoginPage(context);
+  } else if (path === "/admin") {
+    await AdminDashboardPage(context);
   } else {
     navigate("/");
   }
@@ -102,3 +124,4 @@ document.addEventListener("click", (event) => {
 
 window.addEventListener("popstate", render);
 render();
+mountAgentChatPanel(document.querySelector("#agent-chat-root"));

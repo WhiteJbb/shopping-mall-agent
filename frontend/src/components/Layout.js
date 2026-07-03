@@ -7,6 +7,7 @@ export function Layout({ cartCount, currentUser }) {
         <nav class="mall-tabs" aria-label="주요 메뉴">
           <a class="active" href="/" data-link>전체 상품</a>
           <a href="/orders" data-link>주문 내역</a>
+          <a href="/inquiries" data-link>1:1 문의</a>
         </nav>
         <div class="header-actions">
           ${

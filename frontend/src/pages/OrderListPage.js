@@ -2,6 +2,20 @@ import { getOrders } from "../api/orders.js";
 import { EmptyState } from "../components/EmptyState.js";
 import { formatMoney } from "../types/models.js";
 
+const ORDER_STATUS_LABELS = {
+  CREATED: "결제 대기",
+  PAID: "결제 완료",
+  PAYMENT_FAILED: "결제 실패",
+  CANCELLED: "취소됨",
+};
+
+const ORDER_STATUS_CLASSES = {
+  CREATED: "pending",
+  PAID: "answered",
+  PAYMENT_FAILED: "escalated",
+  CANCELLED: "pending",
+};
+
 export async function OrderListPage({ outlet }) {
   outlet.innerHTML = `<div class="page-status">주문 내역을 불러오는 중입니다.</div>`;
 
@@ -28,6 +42,9 @@ export async function OrderListPage({ outlet }) {
               <a class="order-list-row" href="/orders/${order.id}" data-link>
                 <span>${order.orderNumber}</span>
                 <span>${new Date(order.createdAt).toLocaleDateString("ko-KR")}</span>
+                <span class="inquiry-status-badge ${ORDER_STATUS_CLASSES[order.status] ?? "pending"}">
+                  ${ORDER_STATUS_LABELS[order.status] ?? order.status}
+                </span>
                 <strong>${formatMoney(order.totalPrice)}</strong>
               </a>
             `

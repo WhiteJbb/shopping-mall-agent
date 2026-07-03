@@ -23,7 +23,7 @@ Day 2 교육 흐름에 맞춰 다음 네 가지를 단계적으로 구현한다.
 
 | 시간 | 교육 흐름 | 우리 프로젝트 산출물 |
 | --- | --- | --- |
-| 10:00 | 모델 지향 꼭지, Claude/GPT/GLM/SKT AX K1 비교 | 모델 어댑터 구조, 동일 프롬프트 비교, fallback 전략 |
+| 10:00 | 모델 지향 꼭지, Claude/GPT/Gemini/SKT AX K1 비교 | 모델 어댑터 구조, 동일 프롬프트 비교, fallback 전략 |
 | 10:25 | 레슨 2: 추천/상담 챗봇(RAG) 시연+실습 | 상품 추천 Agent, 상품 검색 Tool, 간단 RAG 검색 |
 | 13:10 | 레슨 3: CS 멀티에이전트, 하네스 커스텀 | 상담 triage Agent, 상품/주문/정책 Agent 분리 |
 | 15:00 | 레슨 4: 자율운영, 결제 + 완성 | 주문 준비, 확인 절차, 결제 mock, 주문 생성 Tool |
@@ -69,6 +69,7 @@ Day 2 교육 흐름에 맞춰 다음 네 가지를 단계적으로 구현한다.
 ### 시간이 남으면 구현
 
 - 멀티 모델 비교 UI 또는 설정
+- `model_adapter.py`를 `adapters/claude_adapter.py`, `gpt_adapter.py`, `gemini_adapter.py`, `skt_ax_k1_adapter.py`로 파일 분리
 - Agent 대화 이력 저장
 - Agent가 추천한 상품 카드 표시
 - 환불/취소 상담 시나리오
@@ -212,8 +213,15 @@ Response:
   cartSnapshot?: CartSummary
   orderDraft?: OrderDraft
   pendingConfirmation?: PendingConfirmation
+  needApproval?: boolean
+  needHuman?: boolean
 }
 ```
+
+`needApproval`과 `needHuman`은 아래 상황을 프론트/서버가 판단하는 단일 기준이 된다.
+
+- `needApproval: true`: 장바구니 삭제/전체 비우기, 주문 생성, mock 결제 등 상태를 바꾸는 실행 직전이며 사용자 확인이 필요하다.
+- `needHuman: true`: RAG 근거가 부족하거나 정책/환불처럼 Agent가 최종 판단을 내리면 안 되는 사안이라 사람 확인이 필요하다.
 
 ### Action 예시
 
@@ -372,6 +380,10 @@ confirm_mock_payment({
 - 실제 결제가 아니다.
 - 응답에서는 "결제 완료" 대신 "mock 결제 확인 완료" 또는 "주문 생성 완료"라고 표현한다.
 
+### 8.5 Approval/Confirmation 플래그 규칙
+
+상태를 바꾸는 Tool(`remove_cart_item`, `create_order`, `confirm_mock_payment` 등)은 실행 여부를 스스로 판단하지 않는다. 대신 Tool 결과에 `needApproval: true`를 반환하고, 실제 실행은 사용자가 확인한 다음 턴에서만 수행한다. 판단 로직을 프롬프트 안에만 두지 않고 응답 스키마 필드로 강제하는 것이 핵심이다.
+
 ---
 
 ## 9. RAG 구현 계획
@@ -390,6 +402,7 @@ Day 2 오전의 추천/상담 챗봇 수업에 맞춘다.
 - 상품 데이터와 FAQ 데이터를 별도 document로 만든다.
 - embedding 또는 local similarity 검색을 붙일 수 있는 구조로 둔다.
 - 검색 결과에는 반드시 source를 포함한다.
+- 검색 결과 점수가 낮아 근거로 쓰기 부족하면 답변을 지어내지 않고 `needHuman: true`를 반환한다.
 
 문서 구조:
 
@@ -486,7 +499,7 @@ Triage -> selected role prompt -> tool calling -> final response
 
 ## 11. 모델 비교와 어댑터
 
-Day 2 10:00의 모델 비교 수업에 맞춰 Claude, GPT, GLM, SKT AX K1을 같은 쇼핑몰 Agent 과제로 비교한다.
+Day 2 10:00의 모델 비교 수업에 맞춰 Claude, GPT, Gemini, SKT AX K1을 같은 쇼핑몰 Agent 과제로 비교한다.
 
 특정 모델명에 비즈니스 로직을 묶지 않고, 모델별 차이는 adapter 안에만 둔다.
 
@@ -496,7 +509,7 @@ Day 2 10:00의 모델 비교 수업에 맞춰 Claude, GPT, GLM, SKT AX K1을 같
 | --- | --- | --- |
 | `claude` | Claude | 한국어 상담 품질, 긴 문맥 유지, 안전한 확인 절차 |
 | `gpt` | GPT | Tool calling 안정성, 구조화 응답, 전체 균형 |
-| `glm` | GLM | JSON 응답 준수, 비용/속도 대비 성능, 한국어 처리 |
+| `gemini` | Gemini | JSON 응답 준수, 비용/속도 대비 성능, 한국어 처리 |
 | `skt_ax_k1` | SKT AX K1 | 국내 모델 활용성, 한국어 도메인 응답, 사내/국내 환경 적합성 |
 
 평가는 모델의 절대 성능 판정이 아니라, 같은 쇼핑몰 작업에서 어떤 차이가 보이는지 관찰하는 방식으로 진행한다.
@@ -506,29 +519,35 @@ Day 2 10:00의 모델 비교 수업에 맞춰 Claude, GPT, GLM, SKT AX K1을 같
 ```ts
 ModelAdapter {
   name: string
-  provider: "claude" | "gpt" | "glm" | "skt_ax_k1" | "mock"
+  provider: "claude" | "gpt" | "gemini" | "skt_ax_k1" | "mock"
   supportsToolCalling: boolean
   supportsJsonMode: boolean
   generate(messages, tools): ModelResult
 }
 ```
 
-### Adapter 파일 구성
+### Adapter 구현 방식
+
+기본 목표는 `model_adapter.py` 하나에서 provider 문자열로 분기하는 것이다. `adapters/` 디렉토리로 파일을 쪼개는 것은 시간이 남을 때 진행하는 리팩터링이며, Day 2 10:00~10:25 슬롯의 기본 완료 기준에는 포함하지 않는다.
 
 ```text
 backend/
   app/
     agent/
-      model_adapter.py
-      adapters/
+      model_adapter.py   # provider별 분기를 이 파일 안에서 처리 (기본)
+      adapters/           # 시간이 남으면 분리 (선택)
         claude_adapter.py
         gpt_adapter.py
-        glm_adapter.py
+        gemini_adapter.py
         skt_ax_k1_adapter.py
         mock_adapter.py
 ```
 
-시간이 부족하면 파일을 나누지 않고 `model_adapter.py` 안에서 provider별 분기만 둔다.
+구현 단축 포인트:
+
+- `gpt`, `gemini`, `skt_ax_k1`은 모두 OpenAI 호환 REST 스펙을 쓰므로 `{url, key, model}` 설정 객체 하나로 같은 호출 로직을 공유한다. Gemini는 구글의 OpenAI 호환 엔드포인트(`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`)를 쓰고, SKT AX K1은 `https://awf-gw.adot.ai/v1/chat/completions`, 모델명 `A.X-K1`을 사용한다.
+- `claude`만 Anthropic 고유 스펙(`https://api.anthropic.com/v1/messages`)으로 별도 분기한다.
+- 결과적으로 코드 경로는 4개가 아니라 "Anthropic 분기 + OpenAI 호환 분기(gpt/gemini/skt_ax_k1 공용) + mock" 3갈래로 줄어든다.
 
 ### 환경 변수
 
@@ -543,7 +562,7 @@ provider 값:
 
 - `claude`
 - `gpt`
-- `glm`
+- `gemini`
 - `skt_ax_k1`
 - `mock`
 
@@ -605,7 +624,7 @@ provider 값:
 ### 모델별 fallback 전략
 
 - Claude/GPT: native tool calling 우선
-- GLM/SKT AX K1: native tool calling이 안정적이면 사용하고, 불안정하면 JSON action format으로 보정
+- Gemini/SKT AX K1: native tool calling이 안정적이면 사용하고, 불안정하면 JSON action format으로 보정
 - 모든 모델 공통: 서버가 Tool argument를 검증하고 위험 작업은 confirmation state 없이는 실행하지 않음
 
 JSON action fallback 예시:
@@ -638,6 +657,7 @@ Agent는 다음 규칙을 지킨다.
 8. Tool 결과와 다른 내용을 말하지 않는다.
 9. 실제 결제 완료라고 표현하지 않는다.
 10. 실패 시 사용자가 UI에서 직접 진행할 수 있는 경로를 안내한다.
+11. Tool과 RAG 응답은 `needApproval`(실행 전 사용자 승인 필요) / `needHuman`(근거 부족 또는 정책 판단이라 사람 확인 필요) 플래그를 명시적으로 반환하고, 프론트와 서버는 이 플래그를 확인 UI 분기의 단일 기준으로 삼는다.
 
 ---
 
@@ -756,12 +776,12 @@ Agent는 다음 규칙을 지킨다.
 
 목표:
 
-- Claude, GPT, GLM, SKT AX K1을 같은 쇼핑몰 Agent 과제로 비교한다.
+- Claude, GPT, Gemini, SKT AX K1을 같은 쇼핑몰 Agent 과제로 비교한다.
 - 특정 모델에 묶이지 않는 Agent 구조를 만든다.
 
 작업:
 
-- `model_adapter.py` 작성
+- `model_adapter.py` 작성 (provider 문자열 분기만, `adapters/` 파일 분리는 하지 않음)
 - `.env`로 model provider/model name 설정
 - tool calling 지원 여부 flag 추가
 - mock adapter 준비
@@ -772,7 +792,7 @@ Agent는 다음 규칙을 지킨다.
 
 - 실제 모델 API가 없어도 mock agent로 UI 데모가 가능하다.
 - 모델 변경 지점이 한 파일에 모여 있다.
-- `AGENT_MODEL_PROVIDER` 값만 바꿔 Claude/GPT/GLM/SKT AX K1/mock을 교체할 수 있다.
+- `AGENT_MODEL_PROVIDER` 값만 바꿔 Claude/GPT/Gemini/SKT AX K1/mock을 교체할 수 있다.
 - 같은 요청에 대해 모델별 차이를 설명할 수 있다.
 
 ### 10:25 추천/상담 챗봇(RAG)

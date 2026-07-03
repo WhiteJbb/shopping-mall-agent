@@ -2,6 +2,7 @@ import { getAddresses } from "../api/addresses.js";
 import { getCart } from "../api/cart.js";
 import { createOrder } from "../api/orders.js";
 import { EmptyState } from "../components/EmptyState.js";
+import { buildOrderName, requestTossPayment } from "../payments/toss.js";
 import { getCurrentUser } from "../store/auth.js";
 import { formatMoney } from "../types/models.js";
 
@@ -121,7 +122,19 @@ export async function CheckoutPage({ outlet, navigate, refreshCartCount, showToa
       try {
         const order = await createOrder(payload);
         await refreshCartCount();
-        navigate(`/orders/${order.id}`);
+        const orderName = buildOrderName(cart.items.map((item) => item.product.name));
+        try {
+          await requestTossPayment({
+            dbOrderId: order.id,
+            orderNumber: order.orderNumber,
+            amount: order.totalPrice,
+            orderName,
+            customerName: payload.receiverName,
+          });
+        } catch (paymentError) {
+          showToast("결제 창을 여는 데 실패했습니다. 주문 상세에서 다시 시도해주세요.");
+          navigate(`/orders/${order.id}`);
+        }
       } catch (error) {
         showToast(error.message);
       }

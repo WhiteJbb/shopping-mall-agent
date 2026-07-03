@@ -136,6 +136,13 @@ const PRODUCTION_API_BASE_URL = "https://<render에서-발급된-주소>.onrende
 - `POST /api/orders`
 - `GET /api/orders/{orderId}`
 - `GET /api/orders`
+- `POST /api/orders/{orderId}/confirm-payment`
+- `GET /api/products/{productId}/reviews`
+- `GET /api/products/{productId}/reviews/summary`
+- `GET /api/products/{productId}/inquiries`
+- `GET /api/agent/providers`
+- `POST /api/agent/chat`
+- `POST /api/agent/compare`
 - `POST /api/auth/signup`
 - `POST /api/auth/login`
 - `GET /api/users/me`
@@ -161,6 +168,59 @@ Cart와 Order API는 `X-Session-Id` 헤더를 사용합니다.
 - `/mypage`: 프로필 수정, 배송지 관리(추가/삭제/기본 배송지 설정), 최근 주문 내역
 - 로그인한 상태로 체크아웃하면 저장된 배송지를 선택해 배송 정보를 채울 수 있습니다.
 - `Users`/`Addresses` API는 `X-User-Id` 헤더가 필요합니다. `Orders` API는 로그인 시 `X-User-Id`를 함께 보내면 세션과 무관하게 회원 기준 주문 내역도 함께 조회됩니다.
+
+## 결제 (토스페이먼츠)
+
+체크아웃에서 주문을 생성하면 바로 토스페이먼츠 결제창(v1 SDK, `requestPayment`)으로 이어집니다. 결제 성공/실패 시 각각 `/orders/{id}/payment/success`, `/orders/{id}/payment/fail`로 리다이렉트되고, 프론트가 백엔드의 `POST /api/orders/{id}/confirm-payment`를 호출해 토스 결제 승인 API로 최종 확인한 뒤 주문 상태를 `PAID` 또는 `PAYMENT_FAILED`로 반영합니다. 주문 상태가 `CREATED`(결제 대기)나 `PAYMENT_FAILED`이면 주문 완료 페이지에서 "결제하기" 버튼으로 재시도할 수 있습니다.
+
+기본값은 토스페이먼츠 문서에 공개된 테스트 키 쌍입니다.
+
+- 클라이언트 키(`frontend/src/tossConfig.js`): `test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq`
+- 시크릿 키(`TOSS_SECRET_KEY` 환경변수, 기본값은 `backend/app/services/toss_client.py`에 하드코딩): `test_sk_zXLkKEypNArWmo50nX3lmeaxYG5R`
+
+이 키 쌍은 실제로 토스 결제 승인 API(`https://api.tosspayments.com/v1/payments/confirm`)와 통신해 정상 인증됨을 확인했습니다. 다만 토스가 정책을 바꿔 개인화된 키 발급을 강제할 수도 있으므로, `INVALID_API_KEY` 류 오류가 나면 [토스페이먼츠 개발자센터](https://developers.tosspayments.com)에서 본인 상점의 테스트 키를 발급받아 클라이언트 키는 `tossConfig.js`에, 시크릿 키는 `TOSS_SECRET_KEY` 환경변수(Render 배포 시 대시보드에서 설정)로 교체하세요.
+
+실제 카드 승인까지는 확인하지 못했습니다(신한카드 등 카드사별 3D-secure/앱 인증 시뮬레이터는 은행사마다 별도 테스트 절차가 필요). 결제창이 정확한 상품명·금액으로 열리는 것과, 백엔드 confirm-payment API가 실제 토스 서버와 통신해 성공/실패를 올바르게 처리하는 것(가짜 paymentKey로 호출 시 정상적인 오류 응답과 `PAYMENT_FAILED` 상태 전환)은 확인했습니다.
+
+## AI 상담 챗봇 (모델 비교 + RAG)
+
+우측 하단 채팅 버튼을 누르면 상품 추천/상담 챗봇이 열립니다. 헤더의 드롭다운에서 모델을 바꿔가며 같은 질문에 대한 응답을 비교할 수 있습니다.
+
+- `POST /api/agent/chat` — `{ message, provider, history }`를 받아 RAG 검색 결과를 참고 정보로 넣은 뒤 선택한 모델로 답변을 생성합니다.
+- `POST /api/agent/compare` — `{ message, history }`를 받아 등록된 모든 provider(Claude/GPT/Gemini/SKT AX K1)를 동시에 호출하고, provider별 응답·응답 속도(ms)·근거 상품 언급 개수를 함께 반환합니다. `ThreadPoolExecutor`로 병렬 호출해 순차 호출보다 훨씬 빠릅니다.
+- `GET /api/agent/providers` — 프론트 드롭다운에 쓰이는 모델 목록을 반환합니다.
+- RAG(`backend/app/agent/rag.py`)는 별도 벡터 DB 없이, 상품명/설명/태그/리뷰/문의 텍스트에 대한 키워드 매칭 점수로 관련 상품을 찾아 컨텍스트로 사용합니다. 벡터 검색이 아니므로 질문에 상품명·카테고리·태그와 겹치는 단어가 있어야 검색됩니다.
+- 상품 상세 페이지의 리뷰/문의 데이터가 그대로 RAG 컨텍스트로 쓰이므로, 챗봇 답변 품질은 `backend/app/seed.py`의 시드 데이터 품질에 좌우됩니다.
+- "근거"(`groundedCount`)는 모델이 RAG로 찾은 상품명 토큰을 답변에서 실제로 언급했는지 겹치는 단어 수로 판단하는 휴리스틱입니다. 임베딩 기반 판정이 아니므로 참고용으로만 보세요.
+
+### 전체 모델 비교
+
+채팅 패널 헤더의 "전체 비교" 버튼을 누르면 이후 질문은 `/api/agent/compare`로 전송되어 모든 모델의 답변을 한 번에 카드 형태로 보여줍니다. 각 카드에는 응답 속도, 근거 상품 언급 개수(예: "3개 중 2개 언급"), 키가 없는 provider는 에러 메시지가 표시됩니다.
+
+### 모델별 환경변수
+
+4개 provider 모두 실제 API 키가 필요합니다(mock 대체 모델 없음). 키가 없거나 잘못된 provider를 호출하면 503과 함께 어떤 환경변수가 빠졌는지 알려주는 에러 메시지를 반환하며, 서버 전체가 죽지는 않습니다.
+
+| provider | 필요한 환경변수 | 기본 모델 |
+| --- | --- | --- |
+| `claude` | `ANTHROPIC_API_KEY` (선택: `ANTHROPIC_MODEL`) | `claude-haiku-4-5-20251001` |
+| `gpt` | `OPENAI_API_KEY` (선택: `OPENAI_MODEL`) | `gpt-4o-mini` |
+| `gemini` | `GEMINI_API_KEY` (선택: `GEMINI_MODEL`) | `gemini-2.5-flash` |
+| `skt_ax_k1` | `SKT_AX_API_KEY` (선택: `SKT_AX_MODEL`) | `A.X-K1` |
+
+`gemini`, `gpt`, `skt_ax_k1`은 모두 OpenAI 호환 chat completions 스펙이라 `backend/app/agent/model_adapter.py`에서 같은 호출 로직을 공유하고, `claude`만 Anthropic 고유 스펙으로 따로 처리합니다.
+
+키는 저장소 루트의 `.env` 파일(git에 커밋되지 않음, `.gitignore` 처리됨)에 넣으면 `backend/app/main.py`가 시작 시 `python-dotenv`로 자동 로드합니다.
+
+```env
+ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-proj-...
+OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=...
+GEMINI_MODEL=gemini-2.5-flash
+SKT_AX_API_KEY=awf_...
+SKT_AX_MODEL=A.X-K1
+```
 
 ## Smoke Test
 

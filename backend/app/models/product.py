@@ -24,3 +24,5 @@ class Product(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     cart_items = relationship("CartItem", back_populates="product")
+    reviews = relationship("Review", back_populates="product", cascade="all, delete-orphan")
+    inquiries = relationship("Inquiry", back_populates="product", cascade="all, delete-orphan")

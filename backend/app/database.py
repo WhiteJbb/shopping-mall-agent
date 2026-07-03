@@ -52,6 +52,12 @@ def run_light_migrations() -> None:
         if "user_id" not in columns:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE orders ADD COLUMN user_id INTEGER"))
+        if "payment_key" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE orders ADD COLUMN payment_key VARCHAR(200)"))
+        if "paid_at" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE orders ADD COLUMN paid_at DATETIME"))
 
     if "users" in tables:
         columns = {column["name"] for column in inspector.get_columns("users")}
@@ -61,6 +67,23 @@ def run_light_migrations() -> None:
             with engine.begin() as conn:
                 conn.execute(text("DROP TABLE IF EXISTS addresses"))
                 conn.execute(text("DROP TABLE IF EXISTS users"))
+
+    if "customer_inquiries" in tables:
+        columns = {column["name"] for column in inspector.get_columns("customer_inquiries")}
+        if "session_id" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE customer_inquiries ADD COLUMN session_id VARCHAR(80)"))
+        if "order_id" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE customer_inquiries ADD COLUMN order_id INTEGER"))
+        if "proposed_action" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE customer_inquiries ADD COLUMN proposed_action VARCHAR(30)"))
+        if "action_status" not in columns:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE customer_inquiries ADD COLUMN action_status VARCHAR(20) NOT NULL DEFAULT 'NONE'")
+                )
 
     if "products" in tables:
         # GitHub Pages 서브경로 배포 대응: image_url을 절대경로("/assets/...")에서

@@ -22,6 +22,8 @@ class Order(Base):
     address: Mapped[str] = mapped_column(String(300), nullable=False)
     phone: Mapped[str] = mapped_column(String(40), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="CREATED")
+    payment_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
